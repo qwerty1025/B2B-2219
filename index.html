@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>五寮尖預購訂單列印工作台 v10.5 品牌配色＋收款開關＋群組標籤版</title>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<style>
+:root{--ink:#142020;--forest:#203733;--forest2:#2E4F47;--cream:#F6EFE0;--paper:#FFFDF6;--red:#D93A2B;--orange:#F0782E;--yellow:#F2C230;--blue:#2B4C9B;--pink:#F2A7B8;--leaf:#5E8C5A;--brown:#7A4A2B;--muted:#6B7A72;--line:#E3DCC8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{overflow-x:hidden;max-width:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;background:var(--cream);color:var(--ink);padding-top:calc(68px + env(safe-area-inset-top));padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+header{position:fixed;top:0;left:0;right:0;z-index:50;height:calc(68px + env(safe-area-inset-top));background:var(--forest);color:var(--cream);padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;gap:8px}
+header>div{min-width:0;flex:1}
+header h1{font-size:15px;margin:0;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .sub{font-size:11px;color:#C9D6CC;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{font-size:10px;background:var(--yellow);color:var(--ink);padding:1px 7px;border-radius:999px;vertical-align:2px;font-weight:800}
+#connBtn{border:2px solid var(--red);background:var(--red);color:#fff;border-radius:999px;padding:8px 12px;font-size:12px;font-weight:800;white-space:nowrap;min-height:44px;flex-shrink:0}
+#connBtn.on{border-color:var(--leaf);background:var(--leaf);color:#fff}
+#connBtn.busy{border-color:var(--yellow);background:var(--yellow);color:var(--ink)}
+main{padding:10px;max-width:640px;margin:0 auto;width:100%}
+.card{background:var(--paper);border:2px solid var(--forest);border-radius:18px;padding:12px;margin-bottom:10px}
+.card h2{font-size:15px;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line);color:var(--forest)}
+.amber{color:var(--orange)}.green{color:var(--leaf)}.sky{color:var(--blue)}.muted{color:var(--muted);font-size:11px}
+.row{display:flex;gap:8px;align-items:center;min-width:0}
+input[type=text],input[type=date],input[type=number],select{width:100%;min-width:0;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px;color:var(--ink);font-size:15px;outline:none;min-height:48px}
+input:focus,select:focus{border-color:var(--forest)}
+label.lbl{display:block;font-size:12px;color:var(--forest);font-weight:700;margin:0 0 6px}
+.btn{border:0;border-radius:999px;padding:12px 14px;font-size:14px;font-weight:800;color:var(--cream);background:var(--forest);min-height:48px;cursor:pointer}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.45}
+.btn-amber{background:var(--orange);color:#fff}.btn-green{background:var(--leaf);color:#fff}.btn-sky{background:var(--blue);color:#fff}.btn-indigo{background:var(--forest);color:var(--cream)}.btn-rose{background:#fff;border:2px solid var(--red);color:var(--red)}
+.btn-block{width:100%}
+.pills{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;max-width:100%}
+.pills::-webkit-scrollbar{display:none}
+.pill{flex-shrink:0;border:1.5px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;padding:9px 13px;font-size:13px;font-weight:700;min-height:44px}
+.pill.sel{background:var(--forest);border-color:var(--forest);color:var(--cream)}
+.note-pill{border-radius:999px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.qtybox{background:var(--cream);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center;min-width:0}
+.qtybox .t{font-size:12px;color:var(--muted);font-weight:700}
+.stepper{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:6px}
+.stepper button{width:44px;height:44px;border-radius:999px;border:0;background:var(--forest);color:var(--cream);font-size:20px;font-weight:800;flex-shrink:0}
+.stepper button.plus{background:var(--orange);color:#fff}
+.stepper .n{font-size:24px;font-weight:800;min-width:34px}
+.group{background:#fff;border:1.5px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:10px}
+.group-head{background:var(--cream);padding:10px}
+.group-head .loc{font-size:15px;font-weight:800;color:var(--forest);min-width:0;overflow-wrap:anywhere}
+.group-actions{display:flex;gap:8px;margin-top:8px}
+.group-actions .btn{flex:1;padding:10px 6px;font-size:13px;min-height:48px;min-width:0}
+.order{display:flex;align-items:center;gap:8px;padding:6px 10px;border-top:1px solid var(--line);min-height:56px}
+.order input[type=checkbox],.group-head input[type=checkbox]{width:26px;height:26px;accent-color:var(--orange);flex-shrink:0;margin:0}
+.order .name{font-size:15px;font-weight:800;overflow-wrap:anywhere}
+.order .meta{font-size:12px;color:var(--leaf);font-weight:700;margin-top:2px}
+.order .meta .d{color:var(--muted);font-weight:400}
+.noteb{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#FBF0D2;color:var(--brown);font-size:11px;font-weight:800;vertical-align:2px}
+.gtag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#fff;vertical-align:2px;white-space:nowrap}
+.gtag-b2b{background:var(--brown)}
+.gtag-b2c{background:var(--orange)}
+.gtag-pink{background:var(--pink);color:var(--ink)}
+.mini{border:0;border-radius:999px;padding:8px 12px;font-size:12px;font-weight:800;background:var(--forest);color:var(--cream);min-height:44px;flex-shrink:0}
+.mini.del{background:transparent;color:var(--red)}
+canvas{background:#fff;box-shadow:0 4px 14px rgba(32,55,51,.18);max-width:100%;height:auto;image-rendering:pixelated}
+.canvaswrap{background:var(--cream);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;align-items:center;overflow-x:auto;max-width:100%}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--forest);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:none;border:0;color:#C9D6CC;font-size:12px;font-weight:800;padding:8px 2px;border-radius:12px;min-height:52px;min-width:0}
+nav button.sel{color:var(--ink);background:var(--yellow)}
+nav .ic{display:block;font-size:18px;margin-bottom:2px}
+#logConsole{background:var(--ink);border-radius:12px;padding:10px;height:240px;overflow-y:auto;font-family:ui-monospace,Menlo,monospace;font-size:11px;line-height:1.6;color:#E8F0E4;white-space:pre-wrap;word-break:break-all}
+#logConsole .err{color:#FF9D8F}#logConsole .ok{color:#A8D5A2}
+.modal{position:fixed;inset:0;z-index:100;background:rgba(20,32,32,.72);display:none;align-items:center;justify-content:center;padding:12px;padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.modal.show{display:flex}
+.modal-box{background:var(--paper);border:2px solid var(--forest);border-radius:18px;width:100%;max-width:460px;max-height:100%;overflow-y:auto;overflow-x:hidden}
+.modal-head{background:var(--forest);color:var(--cream);padding:8px 8px 8px 14px;display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.modal-head button{background:none;border:0;color:var(--cream);font-size:18px;font-weight:800;min-width:44px;min-height:44px}
+.modal-body{padding:12px;display:flex;flex-direction:column;gap:10px}
+.modal-foot{padding:12px;border-top:1px solid var(--line);display:flex;gap:10px}
+.modal-foot .btn{flex:1}
+#btnConfirmPrintReceipt{background:var(--red);color:#fff}
+.radio-row{display:flex;gap:8px;align-items:stretch;background:var(--cream);border:1px solid var(--line);border-radius:12px;padding:6px;font-size:13px;flex-wrap:wrap}
+.radio-row label{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 8px;font-weight:700}
+.radio-row input{width:22px;height:22px;accent-color:var(--leaf);flex-shrink:0}
+.pay-row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--cream);border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px;min-height:56px}
+.pay-row .pay-lbl{font-size:14px;font-weight:800;color:var(--forest)}
+.pay-row .pay-hint{font-size:11px;color:var(--muted);margin-top:2px}
+.pay-switch{position:relative;width:56px;height:44px;flex-shrink:0;display:inline-block}
+.pay-switch input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.pay-switch .track{position:absolute;left:2px;top:6px;width:52px;height:32px;border-radius:999px;background:#CFC7AE;transition:background .15s;pointer-events:none}
+.pay-switch .track::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:999px;background:#fff;transition:left .15s;box-shadow:0 1px 4px rgba(20,32,32,.3)}
+.pay-switch input:checked + .track{background:var(--leaf)}
+.pay-switch input:checked + .track::after{left:23px}
+.pay-switch input:disabled{cursor:not-allowed}
+.pay-switch input:disabled + .track{background:#DDD6C2;opacity:.6}
+input[type=range]{width:100%;accent-color:var(--blue);height:44px}
+.progresswrap{height:10px;background:var(--cream);border-radius:999px;overflow:hidden;margin-top:8px}
+#txBar{height:100%;width:0;background:var(--orange);border-radius:999px;transition:width .2s}
+.warn{background:#FBF0D2;border:1.5px solid var(--yellow);border-radius:12px;padding:11px 12px;font-size:13px;line-height:1.65;color:var(--ink);margin-bottom:10px}
+table.pick{width:100%;border-collapse:collapse;font-size:13px}
+table.pick th,table.pick td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+table.pick th{color:var(--muted);font-size:11px}
+table.pick td.num,table.pick th.num{text-align:right;font-weight:800}
+.grid2 .pills{flex-wrap:wrap;overflow:visible}
+#modalTotals{font-size:14px}
+.hidden{display:none!important}
+.empty{text-align:center;color:var(--muted);font-size:13px;padding:26px 10px}
+</style>
+</head>
+<body>
+<header>
+<div>
+<h1>五寮尖預購訂單列印 <span class="badge">v10.5</span></h1>
+<div class="sub"><span id="currentTabLabel">預購作業</span> · XP-Q90EC 58mm · 整張圖列印</div>
+</div>
+<button id="connBtn" onclick="connectPrinter()">🔴 未連線 · 點我連線</button>
+</header>
+
+<main>
+<!-- 分頁一：預購作業 -->
+<section id="tab-1">
+<div class="warn">📱 列印請把本頁上傳 <b>GitHub Pages（HTTPS）</b> 後，用 <b>Bluefy 直接開網址</b>。CodePen 預覽框連不到藍牙。連線會自動用名稱篩選找 Printer001。</div>
+<div class="card">
+<h2 class="green">📥 串連試算表（匯入 GOTx）</h2>
+<div class="row">
+<input type="text" id="sheetUrl" value="https://docs.google.com/spreadsheets/d/1GwHutB8D7KeuN5QuehL8Dt_Ed3G6rYzOzBIGCeWG8pc/edit?usp=sharing" style="flex:1;font-size:12px">
+<button class="btn btn-green" onclick="fetchGoogleSheetGOTx()" style="white-space:nowrap">匯入資料</button>
+</div>
+<div class="muted" style="margin-top:6px">自動同步站點與預購訂單（GOTx 工作表）</div>
+</div>
+
+<div class="card">
+<h2 class="amber">✍️ 手動登入外送／預購單</h2>
+<label class="lbl">1. 選擇或新增配送站點</label>
+<div class="row" style="margin-bottom:8px">
+<input type="text" id="newStationInput" placeholder="輸入新站點名稱..." style="flex:1">
+<button class="btn" onclick="addCustomStation()" style="white-space:nowrap;padding:10px 12px">+ 新增站點</button>
+</div>
+<div id="manualLocContainer" class="pills"></div>
+
+<div class="grid2" style="margin-top:10px">
+<div>
+<label class="lbl">2. 客戶姓名</label>
+<input type="text" id="manualName" placeholder="例如：王大明" list="manualNameList" autocomplete="off" oninput="onManualNameInput()">
+<datalist id="manualNameList"></datalist>
+<div id="manualGroupTag" style="min-height:22px;margin-top:4px"></div>
+<div class="pills" style="margin-top:8px">
+<button class="pill note-pill" onclick="setManualName('現場零售')">現場零售</button>
+<button class="pill note-pill" onclick="setManualName('散客')">散客</button>
+<button class="pill note-pill" onclick="setManualName('試飲客')">試飲客</button>
+<button class="pill note-pill" onclick="setManualName('農會客人')">農會客人</button>
+</div>
+</div>
+<div>
+<label class="lbl">配送／取貨日期</label>
+<input type="date" id="manualDate">
+</div>
+</div>
+
+<label class="lbl" style="margin-top:12px">3. 特殊備註（列印自動加，空白不印）</label>
+<div class="pills" id="notePills">
+<button class="pill note-pill sel" onclick="selectNotePill('',this)">空白</button>
+<button class="pill note-pill" onclick="selectNotePill('阿順通知',this)">阿順通知</button>
+<button class="pill note-pill" onclick="selectNotePill('記事本團購',this)">記事本團購</button>
+<button class="pill note-pill" onclick="selectNotePill('每週預購',this)">每週預購</button>
+</div>
+<input type="text" id="manualNote" placeholder="點上方快速帶入，或手動輸入備註" oninput="syncNotePillState()" style="margin-top:8px">
+
+<div class="grid2" style="margin-top:14px">
+<div class="qtybox"><div class="t">大瓶數量</div>
+<div class="stepper"><button onclick="changeQty('large',-1)">−</button><span class="n" id="qtyLarge">0</span><button class="plus" onclick="changeQty('large',1)">+</button></div>
+</div>
+<div class="qtybox"><div class="t">中瓶數量</div>
+<div class="stepper"><button onclick="changeQty('medium',-1)">−</button><span class="n" id="qtyMedium">0</span><button class="plus" onclick="changeQty('medium',1)">+</button></div>
+</div>
+</div>
+<button class="btn btn-amber btn-block" onclick="addManualOrder()" style="margin-top:14px">＋ 加入待印清單並同步雲端</button>
+</div>
+
+<div class="card">
+<div class="row" style="justify-content:space-between;border-bottom:1px solid #E3DCC8;padding-bottom:8px;margin-bottom:12px">
+<h2 style="border:0;margin:0;padding:0">📋 智慧待印清單（依站點分組）</h2>
+<button class="mini del" onclick="clearQueue()">清空全部</button>
+</div>
+<div id="queueSummary" class="muted" style="margin-bottom:10px"></div>
+<div id="queueListGrouped"><div class="empty">尚無資料，請匯入 GOTx 或手動新增</div></div>
+</div>
+
+<div class="card">
+<h2 class="sky">💰 商品設定與毛利彙總（後台畫面，不列印）</h2>
+<div class="grid2">
+<div class="qtybox" style="text-align:left">
+<div class="t" style="font-size:14px;color:#142020">大羊奶 950g</div>
+<label class="lbl" style="margin-top:10px">售價（元／瓶）</label>
+<input type="number" id="priceLInput" min="0" step="1" inputmode="decimal" value="141" onchange="saveProductSettings()">
+<label class="lbl" style="margin-top:10px">進貨價（元／瓶）</label>
+<input type="number" id="costLInput" min="0" step="1" inputmode="decimal" value="141" onchange="saveProductSettings()">
+<div class="muted" id="unitMarginL" style="margin-top:8px"></div>
+</div>
+<div class="qtybox" style="text-align:left">
+<div class="t" style="font-size:14px;color:#142020">中羊奶 500g</div>
+<label class="lbl" style="margin-top:10px">售價（元／瓶）</label>
+<input type="number" id="priceMInput" min="0" step="1" inputmode="decimal" value="83" onchange="saveProductSettings()">
+<label class="lbl" style="margin-top:10px">進貨價（元／瓶）</label>
+<input type="number" id="costMInput" min="0" step="1" inputmode="decimal" value="83" onchange="saveProductSettings()">
+<div class="muted" id="unitMarginM" style="margin-top:8px"></div>
+</div>
+</div>
+<div class="muted" style="margin-top:8px">售價與進貨價改完自動記住（本機）。進貨價與毛利只顯示在後台畫面，<b>不會印在貼紙／站別收據／配貨清單上</b>。</div>
+<div id="marginSummary" style="margin-top:12px"></div>
+</div>
+</section>
+
+<!-- 分頁二：版式預覽（整張圖，預覽即實印） -->
+<section id="tab-2" class="hidden">
+<div class="card">
+<h2 class="sky">🖨️ 列印設定</h2>
+<div class="row" style="justify-content:space-between">
+<label class="lbl" style="margin:0">列印份數</label>
+<select class="copiesSel" onchange="setCopies(this.value)" style="width:110px">
+<option value="1">1 份</option><option value="2">2 份</option><option value="3">3 份</option><option value="4">4 份</option><option value="5">5 份</option>
+</select>
+</div>
+<div class="pay-row" style="margin-top:10px"><div><div class="pay-lbl">站別收據顯示收款資訊</div><div class="pay-hint payHint">記住上次選擇；主檔 hidePayment 會自動關閉</div></div><label class="pay-switch"><input type="checkbox" class="payToggle" onchange="setShowPayment(this.checked)"><span class="track"></span></label></div>
+<div class="muted" style="margin-top:8px">整張圖列印，下方預覽即實際出紙版式。連線狀態看右上角燈號（點燈連線）；按列印時會自動連線。份數與收款資訊開關會記住。</div>
+</div>
+
+<div class="card">
+<div class="row" style="justify-content:space-between"><h2 class="amber" style="border:0">🏷️ 產品貼紙預覽</h2>
+<button class="mini" style="background:#F0782E" onclick="testPrintCurrentCanvas('previewCanvasSticker','測試產品貼紙')">🖨️ 試印</button></div>
+<div class="canvaswrap"><canvas id="previewCanvasSticker" width="384" height="220"></canvas></div>
+</div>
+
+<div class="card">
+<div class="row" style="justify-content:space-between"><h2 class="green" style="border:0">🧾 站別預購收據預覽</h2>
+<button class="mini" style="background:#5E8C5A" onclick="testPrintCurrentCanvas('previewCanvasReceipt','測試站別收據樣張')">🖨️ 試印</button></div>
+<div class="canvaswrap"><canvas id="previewCanvasReceipt" width="384" height="420"></canvas></div>
+</div>
+
+<div class="card">
+<div class="row" style="justify-content:space-between"><h2 class="sky" style="border:0">📝 臨時收據（手寫表格）預覽</h2>
+<button class="mini" style="background:#2B4C9B" onclick="testPrintCurrentCanvas('previewCanvasTempReceipt','測試臨時收據')">🖨️ 試印</button></div>
+<div class="canvaswrap"><canvas id="previewCanvasTempReceipt" width="384" height="420"></canvas></div>
+</div>
+
+<div style="text-align:center;padding:4px 0 10px">
+<button class="mini" style="background:transparent;color:#6B7A72;font-weight:400" onclick="printCalibration()">校正頁</button>
+</div>
+<div class="hidden"><canvas id="previewCanvasCalibration" width="384" height="580"></canvas></div>
+</section>
+
+<!-- 分頁三：配貨清單 -->
+<section id="tab-3" class="hidden">
+<div class="card">
+<h2>📦 配貨總清單（已勾選訂單）</h2>
+<div id="pickSummary"></div>
+<div id="pickTableWrap" style="margin-top:10px"></div>
+<div class="row" style="justify-content:space-between;margin-top:14px"><label class="lbl" style="margin:0">列印份數</label><select class="copiesSel" onchange="setCopies(this.value)" style="width:110px"><option value="1">1 份</option><option value="2">2 份</option><option value="3">3 份</option><option value="4">4 份</option><option value="5">5 份</option></select></div><button class="btn btn-amber btn-block" onclick="printPickingList()" style="margin-top:10px">🖨️ 列印配貨總清單</button>
+<div class="muted" style="margin-top:8px">依站點分組、含勾選框與各站小計，配貨時逐筆打勾。</div>
+</div>
+<div class="card">
+<h2>配貨清單印前預覽</h2>
+<div class="canvaswrap"><canvas id="previewCanvasPicking" width="384" height="300"></canvas></div>
+</div>
+</section>
+
+<!-- 分頁四：連線 -->
+<section id="tab-4" class="hidden">
+<div class="card">
+<h2>🖨️ 印表機連線（XP-Q90EC）</h2>
+<div class="warn">實測結論：Bluefy 上 <b>acceptAllDevices 會回錯誤 2</b>，必須用名稱篩選。下方按鈕已用實證寫法（Printer／XP 篩選＋3 UUID、FF02 優先；傳輸內部寫死：分條 32 列、chunk 100B、間隔 12ms、自動切紙）。請用 Bluefy 直接開 GitHub Pages HTTPS 網址，CodePen 預覽框連不到。</div>
+<button class="btn btn-indigo btn-block" onclick="connectPrinter()">🔹 連線印表機（快速配對 Printer001）</button>
+<div class="grid2" style="margin-top:10px">
+<button class="btn btn-sky" onclick="testPrintAscii()">🧪 ASCII 測試列印</button>
+<button class="btn btn-rose" onclick="disconnectPrinter()">中斷連線</button>
+</div>
+<div class="row" style="justify-content:space-between;margin-top:14px">
+<span class="muted">傳輸進度</span><span id="txProgressText" class="amber" style="font-size:12px;font-weight:800">待機中</span>
+</div>
+<div class="progresswrap"><div id="txBar"></div></div>
+</div>
+<div class="card">
+<div class="row" style="justify-content:space-between"><h2 style="border:0">通訊紀錄 Log</h2>
+<button class="mini" onclick="copyLog()">複製 log</button></div>
+<div id="logConsole"></div>
+</div>
+<div class="card">
+<h2>🌾 農民收據</h2>
+<div style="font-size:13px;line-height:1.7;color:#6B7A72">農民收據請用「農民收據列印」頁（同一台 XP-Q90EC，連線寫法相同）。月結帳單與收據在 CRM 的「帳單列印／收據列印」。</div>
+</div>
+</section>
+</main>
+
+<nav>
+<button id="navBtn1" class="sel" onclick="switchTab(1,'預購作業')"><span class="ic">📝</span>預購作業</button>
+<button id="navBtn2" onclick="switchTab(2,'版式預覽')"><span class="ic">📏</span>版式預覽</button>
+<button id="navBtn3" onclick="switchTab(3,'配貨清單')"><span class="ic">📦</span>配貨清單</button>
+<button id="navBtn4" onclick="switchTab(4,'連線機台')"><span class="ic">🖨️</span>連線</button>
+</nav>
+
+<div id="receiptModal" class="modal">
+<div class="modal-box">
+<div class="modal-head"><span>🧾 列印</span><button onclick="closeReceiptModal()">✕</button></div>
+<div class="modal-body">
+<div class="radio-row">
+<label><input type="radio" name="receiptType" value="preorder" checked onchange="updateModalReceiptPreview()"> 預購出貨單</label>
+<label style="color:#7A4A2B"><input type="radio" name="receiptType" value="temp" onchange="updateModalReceiptPreview()"> 臨時出貨單（表格）</label>
+</div>
+<div class="row" style="justify-content:space-between;align-items:flex-start">
+<div>
+<div class="muted">配送站點：<span id="modalLoc" style="color:#203733;font-weight:800;font-size:14px"></span></div>
+<div id="modalTotals" class="green" style="font-weight:800;margin-top:4px"></div>
+</div>
+<div style="text-align:right">
+<input type="date" id="modalDate" onchange="updateModalReceiptPreview()" style="width:auto">
+<label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:8px;justify-content:flex-end">
+<input type="checkbox" id="blankDateCheckbox" onchange="updateModalReceiptPreview()" style="width:20px;height:20px;accent-color:#F0782E"> 日期空白（手寫）
+</label>
+</div>
+</div>
+<div class="pay-row"><div><div class="pay-lbl">顯示收款資訊</div><div class="pay-hint payHint">記住上次選擇；主檔 hidePayment 會自動關閉</div></div><label class="pay-switch"><input type="checkbox" class="payToggle" onchange="setShowPayment(this.checked)"><span class="track"></span></label></div>
+<div class="row" style="justify-content:space-between"><label class="lbl" style="margin:0">列印份數</label><select class="copiesSel" onchange="setCopies(this.value)" style="width:110px"><option value="1">1 份</option><option value="2">2 份</option><option value="3">3 份</option><option value="4">4 份</option><option value="5">5 份</option></select></div><div class="canvaswrap">
+<div class="muted" style="margin-bottom:6px">以下即實際送印的整張圖（預覽即實印）</div>
+<canvas id="modalReceiptCanvas" width="384" height="300"></canvas>
+</div>
+</div>
+<div class="modal-foot">
+<button class="btn" onclick="closeReceiptModal()">取消</button>
+<button id="btnConfirmPrintReceipt" class="btn btn-green" onclick="printStationReceiptRaster()">🖨️ 列印</button>
+</div>
+</div>
+</div>
+
+<script>
+/* ===== 設定（正式版含雲端同步；預覽版為假資料） ===== */
+var firebaseConfig_xptre = {
+            apiKey: "AIzaSyB6D9vh6J2mdnjz2VXEVe99oi7oLF-irFo",
+            authDomain: "crm-ts-1225-001.firebaseapp.com",
+            databaseURL: "https://crm-ts-1225-001-default-rtdb.firebaseio.com",
+            projectId: "crm-ts-1225-001",
+            storageBucket: "crm-ts-1225-001.firebasestorage.app",
+            messagingSenderId: "925760221722",
+            appId: "1:925760221722:web:1aeda0b82f1f16b8dcd7a3"
+        };
+var IS_DEMO = false;
+var db_xptre = null;
+try{
+if(!IS_DEMO && typeof firebase!== "undefined" && firebaseConfig_xptre){
+if(!firebase.apps.length) firebase.initializeApp(firebaseConfig_xptre, "App_xptre");
+db_xptre = firebase.app("App_xptre").database();
+}
+}catch(e){ console.log(e);}
+
+/* ===== 狀態 ===== */
+var orderQueue = [];
+var DEMO_ORDERS = []; /* 預覽版假資料（正式版為空） */
+var DEMO_CUSTOMERS = [];
+var currentReceiptLoc = "";
+var printedStickerIds = {}; /* 續印：已印貼紙不重印 */
+var savedCustomLocs = [];
+try{ savedCustomLocs = JSON.parse(localStorage.getItem("wuliaojian_custom_locs") || "[]");}catch(e){}
+var stationList = Array.from(new Set([
+"土農-本會直銷站","土農-清水","土農-金城路小舖","土農-永豐",
+"三峽農會-本會","三峽農會-碧萃","三峽門市自取","其他"
+].concat(savedCustomLocs)));
+var selectedLoc = stationList[0];
+
+function $(id){ return document.getElementById(id);}
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function todayStr(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+
+function switchTab(n,label){
+[1,2,3,4].forEach(function(i){
+$("tab-"+i).classList.toggle("hidden", i!==n);
+$("navBtn"+i).classList.toggle("sel", i===n);
+});
+$("currentTabLabel").innerText = label;
+if(n===2) renderAllPreviews();
+if(n===3) renderPicking();
+window.scrollTo(0,0);
+}
+
+/* ===== 站點 / 表單 ===== */
+function updateManualLocRadios(force){
+if(force) selectedLoc = force;
+var locs = Array.from(new Set(stationList.concat(orderQueue.map(function(o){return o.loc;}))));
+if(locs.indexOf(selectedLoc)<0) selectedLoc = locs[0];
+$("manualLocContainer").innerHTML = locs.map(function(loc){
+return '<button class="pill'+(loc===selectedLoc?" sel":"")+'" onclick="pickLoc(\''+esc(loc).replace(/'/g,"\\'")+'\')">'+esc(loc)+'</button>';
+}).join("");
+}
+function pickLoc(loc){ selectedLoc = loc; if(typeof masterPendingStation!=="undefined") masterPendingStation=""; updateManualLocRadios();}
+function addCustomStation(){
+var v = $("newStationInput").value.trim();
+if(!v) return alert("請輸入要新增的站點名稱！");
+if(stationList.indexOf(v)<0){
+stationList.unshift(v); savedCustomLocs.push(v);
+try{ localStorage.setItem("wuliaojian_custom_locs", JSON.stringify(savedCustomLocs));}catch(e){}
+}
+$("newStationInput").value = "";
+updateManualLocRadios(v);
+log("已新增並切換至配送站點："+v,"ok");
+}
+function setManualName(n){ $("manualName").value = n; if(typeof onManualNameInput==="function") onManualNameInput();}
+function selectNotePill(note,btn){
+$("manualNote").value = note;
+document.querySelectorAll("#notePills .note-pill").forEach(function(b){ b.classList.remove("sel");});
+if(btn) btn.classList.add("sel");
+}
+function syncNotePillState(){
+var v = $("manualNote").value.trim();
+var map = ["","阿順通知","記事本團購","每週預購"];
+document.querySelectorAll("#notePills .note-pill").forEach(function(b,i){
+b.classList.toggle("sel", map[i]===v);
+});
+}
+function changeQty(type,amt){
+var el = $(type==="large"? "qtyLarge": "qtyMedium");
+el.innerText = Math.max(0, parseInt(el.innerText,10)+amt);
+}
+function addManualOrder(){
+var name = $("manualName").value.trim() || "未填姓名";
+var note = $("manualNote").value.trim();
+var dateStr = $("manualDate").value || todayStr();
+var lQty = parseInt($("qtyLarge").innerText,10), mQty = parseInt($("qtyMedium").innerText,10);
+if(lQty===0 && mQty===0) return alert("請至少指定 1 瓶（大瓶或中瓶）！");
+var order = { id: Date.now().toString(), loc: selectedLoc, date: dateStr, name: name, lQty: lQty, mQty: mQty, note: note, selected: true};
+orderQueue.push(order);
+if(db_xptre){ try{ db_xptre.ref("manual_orders_xptre/"+order.id).set(order);}catch(e){}}
+$("manualName").value = "";
+selectNotePill("", document.querySelector("#notePills .note-pill"));
+$("qtyLarge").innerText = "0"; $("qtyMedium").innerText = "0";
+updateManualLocRadios(order.loc);
+renderQueueList();
+log("已新增訂單："+order.loc+" - "+name+" ("+lQty+"大 "+mQty+"中)","ok");
+}
+
+/* ===== GOTx 匯入 ===== */
+async function fetchGoogleSheetGOTx(){
+if(IS_DEMO){ alert("預覽版為假資料，不連雲端試算表。正式版可匯入 GOTx。"); return;}
+var url = $("sheetUrl").value;
+var match = url.match(/\/d\/([a-zA-Z0-9-_]+)/);
+if(!match) return alert("無效的 Google 試算表網址");
+var gvizUrl = "https://docs.google.com/spreadsheets/d/"+match[1]+"/gviz/tq?tqx=out:csv&sheet=GOTx";
+log("正在從雲端匯入 GOTx 工作表...");
+try{
+var res = await fetch(gvizUrl);
+var rows = parseCsv(await res.text());
+var count = 0;
+for(var i=1;i<rows.length;i++){
+var r = rows[i];
+if(r.length<3 ||!r[2]) continue;
+orderQueue.push({
+id: Date.now().toString()+"_"+i,
+loc: r[0]||"未定", date: r[1]||todayStr(), name: r[2],
+lQty: parseInt(r[3],10)||0, mQty: parseInt(r[4],10)||0,
+note: r[5]||"", selected: true
+});
+count++;
+}
+updateManualLocRadios(); renderQueueList();
+log("✅ GOTx 匯入成功，共 "+count+" 筆","ok");
+alert("成功匯入 "+count+" 筆訂單！");
+}catch(e){
+log("匯入失敗: "+e.message,"err");
+alert("匯入失敗: "+e.message);
+}
+}
+function parseCsv(text){
+var rows=[],row=[],cur="",inQ=false;
+for(var i=0;i<text.length;i++){
+var c=text[i];
+if(inQ){
+if(c==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else inQ=false;}
+else cur+=c;
+}else if(c==='"') inQ=true;
+else if(c===","){ row.push(cur.trim()); cur="";}
+else if(c==="\n"){ row.push(cur.trim()); rows.push(row); row=[]; cur="";}
+else if(c!=="\r") cur+=c;
+}
+if(cur!==""||row.length){ row.push(cur.trim()); rows.push(row);}
+return rows;
+}
+
+/* ===== 待印清單 ===== */
+function selectedOrders(){ return orderQueue.filter(function(o){return o.selected;});}
+function totalsOf(list){
+var L=0,M=0; list.forEach(function(o){L+=o.lQty;M+=o.mQty;});
+return {count:list.length, L:L, M:M};
+}
+function qtyStr(o){
+return [o.lQty>0?o.lQty+" 大瓶":"", o.mQty>0?o.mQty+" 中瓶":""].filter(Boolean).join(", ") || "0 瓶";
+}
+function renderQueueList(){
+if(typeof renderMarginSummary==="function") renderMarginSummary();
+var listEl = $("queueListGrouped");
+var t = totalsOf(selectedOrders());
+$("queueSummary").textContent = orderQueue.length
+? "共 "+orderQueue.length+" 筆 · 已勾選 "+t.count+" 筆 · 大瓶 "+t.L+" · 中瓶 "+t.M+(typeof marginTotals==="function"?" · 已勾選毛利 "+money(marginTotals(selectedOrders()).margin):"")
+: "";
+if(!orderQueue.length){
+listEl.innerHTML = '<div class="empty">目前無資料，請匯入 GOTx 或手動輸入</div>';
+return;
+}
+var grouped = {};
+orderQueue.forEach(function(o){ (grouped[o.loc]=grouped[o.loc]||[]).push(o);});
+var html = "";
+Object.keys(grouped).forEach(function(loc){
+var orders = grouped[loc];
+var sel = orders.filter(function(o){return o.selected;});
+var st = totalsOf(sel);
+var allSel = sel.length===orders.length;
+html += '<div class="group"><div class="group-head">'
++ '<div class="row" style="justify-content:space-between"><span class="loc">'+esc(loc)+'</span>'
++ '<label class="row" style="font-size:12px;color:#6B7A72"><input type="checkbox" '+(allSel?"checked":"")
++ ' onchange="toggleGroupSelection(\''+esc(loc).replace(/'/g,"\\'")+'\',this.checked)"> 全選本站 ('+orders.length+')</label></div>'
++ '<div class="amber" style="font-size:13px;font-weight:800;margin-top:6px">已選 '+st.count+' 筆 ｜ 總計：'+st.L+'大瓶 + '+st.M+'中瓶</div>'
++ '<div class="group-actions">'
++ '<button class="btn btn-amber" onclick="printGroupLabelsRaster(\''+esc(loc).replace(/'/g,"\\'")+'\')">🏷️ 印貼紙 ('+st.count+'張)</button>'
++ '<button class="btn btn-green" onclick="openReceiptModal(\''+esc(loc).replace(/'/g,"\\'")+'\')">🧾 列印出貨單</button>'
++ '</div></div>';
+orders.forEach(function(o){
+html += '<div class="order">'
++ '<input type="checkbox" '+(o.selected?"checked":"")+' onchange="toggleSingleOrder(\''+o.id+'\',this.checked)">'
++ '<div style="flex:1;min-width:0"><div class="name">'+esc(o.name)+groupTagHtml(o)
++ (o.note?'<span class="noteb">'+esc(o.note)+'</span>':"")
++ (printedStickerIds[o.id]?'<span class="noteb" style="background:#E2EFE0;color:#3E6B3A">已印貼紙</span>':"")
++ '</div><div class="meta">'+qtyStr(o)+' <span class="d">'+esc(o.date)+'</span></div></div>'
++ '<button class="mini" onclick="printSingleStickerRaster(\''+o.id+'\')">單印</button>'
++ '<button class="mini del" onclick="removeSingleOrder(\''+o.id+'\')">刪除</button>'
++ '</div>';
+});
+html += "</div>";
+});
+listEl.innerHTML = html;
+}
+function toggleGroupSelection(loc,checked){
+orderQueue.forEach(function(o){ if(o.loc===loc) o.selected=checked;});
+renderQueueList();
+}
+function toggleSingleOrder(id,checked){
+var o = orderQueue.find(function(x){return x.id===id;});
+if(o) o.selected = checked;
+renderQueueList();
+}
+function removeSingleOrder(id){
+orderQueue = orderQueue.filter(function(o){return o.id!==id;});
+renderQueueList();
+}
+function clearQueue(){
+if(confirm("確定要清空目前清單中的所有名單嗎？")){
+orderQueue = []; printedStickerIds = {}; renderQueueList();
+}
+}
+</script>
+
+<script>
+/* ===== 繪圖核心 v10.5（版式同 v10.3 定案；收款資訊為可選附加區塊，關閉時與定案版式相同）（384 dots / 整張 canvas / GS v 0） =====
+版式定案（紙本模擬圖）：單別置頂靠左大字、出貨日期置頂靠右大字（西元 YYYY/MM/DD、
+不印時間、移除舊取貨日期小字行），站別框＋冷藏黑框移到日期下方；顧客大字＋總瓶數框；
+品名大字規格縮排、數量獨立加框區塊（不與品名擠同一行文字）、金額靠右、合計靠右放大。
+進貨價／毛利只在後台畫面彙總，絕不印上貼紙／收據／配貨清單。 */
+var PRINT_FONT = '"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif';
+var PRINT_THRESHOLD = 180; /* 二值化閾值寫死 */
+/* 商品設定：售價預設大羊奶 950g $141、中羊奶 500g $83；進貨價預設同為 141／83，可改並記住 */
+var PRICE_L = 141, PRICE_M = 83, COST_L = 141, COST_M = 83;
+try{
+var _ps = JSON.parse(localStorage.getItem("wuliaojian_product_prices_v103") || "null");
+if(_ps){
+if(isFinite(_ps.priceL) && _ps.priceL>=0) PRICE_L = Number(_ps.priceL);
+if(isFinite(_ps.priceM) && _ps.priceM>=0) PRICE_M = Number(_ps.priceM);
+if(isFinite(_ps.costL) && _ps.costL>=0) COST_L = Number(_ps.costL);
+if(isFinite(_ps.costM) && _ps.costM>=0) COST_M = Number(_ps.costM);
+}
+}catch(e){}
+function getGlobalPrintStyle(){ return {fontFamily:PRINT_FONT, threshold:PRINT_THRESHOLD, tempRowH:60}; }
+function amountOf(o){ return o.lQty*PRICE_L + o.mQty*PRICE_M; }
+function costOf(o){ return o.lQty*COST_L + o.mQty*COST_M; }
+function marginOf(o){ return (PRICE_L-COST_L)*o.lQty + (PRICE_M-COST_M)*o.mQty; }
+function marginTotals(list){
+var L=0,M=0,rev=0,cost=0;
+list.forEach(function(o){ L+=o.lQty; M+=o.mQty; rev+=amountOf(o); cost+=costOf(o); });
+return {count:list.length,L:L,M:M,rev:rev,cost:cost,margin:rev-cost,
+marginL:(PRICE_L-COST_L)*L, marginM:(PRICE_M-COST_M)*M};
+}
+function money(n){
+var v=Math.round(Number(n)*100)/100;
+return "$"+(Number.isInteger(v)?String(v):v.toFixed(2));
+}
+function initProductSettings(){
+if($("priceLInput")) $("priceLInput").value=PRICE_L;
+if($("priceMInput")) $("priceMInput").value=PRICE_M;
+if($("costLInput")) $("costLInput").value=COST_L;
+if($("costMInput")) $("costMInput").value=COST_M;
+renderMarginSummary();
+}
+function saveProductSettings(){
+function readNum(id,fallback){
+var v=parseFloat($(id).value);
+return (isFinite(v)&&v>=0)?v:fallback;
+}
+PRICE_L=readNum("priceLInput",PRICE_L);
+PRICE_M=readNum("priceMInput",PRICE_M);
+COST_L=readNum("costLInput",COST_L);
+COST_M=readNum("costMInput",COST_M);
+try{ localStorage.setItem("wuliaojian_product_prices_v103",
+JSON.stringify({priceL:PRICE_L,priceM:PRICE_M,costL:COST_L,costM:COST_M})); }catch(e){}
+initProductSettings();
+renderQueueList();
+renderAllPreviews();
+if(!$("tab-3").classList.contains("hidden")) renderPicking();
+if($("receiptModal").classList.contains("show")) updateModalReceiptPreview();
+log("商品設定已記住：大羊奶 售價"+money(PRICE_L)+"／進貨"+money(COST_L)+"；中羊奶 售價"+money(PRICE_M)+"／進貨"+money(COST_M),"ok");
+}
+function renderMarginSummary(){
+var el=$("marginSummary"); if(!el) return;
+if($("unitMarginL")) $("unitMarginL").textContent="單位毛利 "+money(PRICE_L-COST_L)+"／瓶（售價−進貨價）";
+if($("unitMarginM")) $("unitMarginM").textContent="單位毛利 "+money(PRICE_M-COST_M)+"／瓶（售價−進貨價）";
+var sel=selectedOrders(), m=marginTotals(sel);
+if(!sel.length){
+el.innerHTML='<div class="muted">已勾選訂單毛利彙總：尚無勾選訂單，勾選後自動計算（售價−進貨價）×數量。</div>';
+return;
+}
+el.innerHTML='<div style="font-weight:800;margin-bottom:8px">已勾選訂單毛利彙總（'+m.count+' 筆）</div>'
++'<table class="pick"><tr><th>品項</th><th class="num">數量</th><th class="num">售價</th><th class="num">進貨價</th><th class="num">毛利</th></tr>'
++'<tr><td>大羊奶 950g</td><td class="num">'+m.L+' 瓶</td><td class="num">'+money(PRICE_L)+'</td><td class="num">'+money(COST_L)+'</td><td class="num">'+money(m.marginL)+'</td></tr>'
++'<tr><td>中羊奶 500g</td><td class="num">'+m.M+' 瓶</td><td class="num">'+money(PRICE_M)+'</td><td class="num">'+money(COST_M)+'</td><td class="num">'+money(m.marginM)+'</td></tr>'
++'<tr><td colspan="4">營收 '+money(m.rev)+' − 進貨成本 '+money(m.cost)+'</td><td class="num" style="color:#5E8C5A;font-size:16px">'+money(m.margin)+'</td></tr></table>';
+}
+function productRows(o){
+var r=[];
+if(o.lQty>0) r.push({name:"大羊奶", spec:"950g · "+money(PRICE_L)+"/瓶", qty:o.lQty, amt:o.lQty*PRICE_L});
+if(o.mQty>0) r.push({name:"中羊奶", spec:"500g · "+money(PRICE_M)+"/瓶", qty:o.mQty, amt:o.mQty*PRICE_M});
+if(!r.length) r.push({name:"羊奶", spec:"", qty:0, amt:0});
+return r;
+}
+/* 出貨日期：西元 YYYY/MM/DD 大字，不印時間；空白（手寫）印 ____/__/__ */
+function fmtShipDate(s){
+if(!s) return "____/__/__";
+var m=String(s).match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+if(m) return m[1]+"/"+String(m[2]).padStart(2,"0")+"/"+String(m[3]).padStart(2,"0");
+if(/年|月/.test(String(s))) return "____/__/__";
+return String(s).trim().split(/[ T]/)[0] || "____/__/__";
+}
+function qtyBoxText(o){
+return [o.lQty>0?o.lQty+"大":"", o.mQty>0?o.mQty+"中":""].filter(Boolean).join(" ") || "0瓶";
+}
+function binarizeCanvas1Bit(canvas,threshold){
+var ctx = canvas.getContext("2d");
+var img = ctx.getImageData(0,0,canvas.width,canvas.height);
+var d = img.data;
+for(var i=0;i<d.length;i+=4){
+var lum = 0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+var v = (d[i+3]>128 && lum<threshold)? 0: 255;
+d[i]=d[i+1]=d[i+2]=v; d[i+3]=255;
+}
+ctx.putImageData(img,0,0);
+return canvas;
+}
+function fitFont(ctx,text,maxW,px,family,bold){
+var size = px;
+while(size>12){
+ctx.font = (bold?"bold ":"normal ")+size+"px "+family;
+if(ctx.measureText(text).width<=maxW) break;
+size -= 2;
+}
+return size;
+}
+function ctxSetup(cv,H){
+cv.width=384; cv.height=H;
+var ctx=cv.getContext("2d");
+ctx.fillStyle="#fff"; ctx.fillRect(0,0,384,H);
+ctx.fillStyle="#000"; ctx.strokeStyle="#000"; ctx.textBaseline="top";
+return ctx;
+}
+function box(ctx,x,y,w,h,lw){ ctx.lineWidth=lw||3; ctx.strokeStyle="#000"; ctx.strokeRect(x,y,w,h); }
+function hline(ctx,y,lw){ ctx.fillStyle="#000"; ctx.fillRect(8,y,368,lw||2); }
+function dashline(ctx,y){
+ctx.save(); ctx.lineWidth=2; ctx.strokeStyle="#000"; ctx.setLineDash([8,6]);
+ctx.beginPath(); ctx.moveTo(8,y); ctx.lineTo(376,y); ctx.stroke(); ctx.restore();
+}
+function textL(ctx,t,x,y,px,maxW){ ctx.textAlign="left"; fitFont(ctx,t,maxW||368,px,PRINT_FONT,true); ctx.fillText(t,x,y); }
+function textR(ctx,t,x,y,px,maxW){ ctx.textAlign="right"; fitFont(ctx,t,maxW||368,px,PRINT_FONT,true); ctx.fillText(t,x,y); }
+function textC(ctx,t,cx,y,px,maxW){ ctx.textAlign="center"; fitFont(ctx,t,maxW||368,px,PRINT_FONT,true); ctx.fillText(t,cx,y); }
+function qtyBox(ctx,x,y,w,h,t,px){ box(ctx,x,y,w,h,3); textC(ctx,t,x+w/2,y+(h-px)/2-2,px,w-10); }
+function stationBox(ctx,loc,y){ box(ctx,8,y,368,56,4); textC(ctx,loc,192,y+10,34,350); return y+56; }
+function checkBox(ctx,x,y){ box(ctx,x,y,26,26,3); }
+/* 站別框＋冷藏黑框（日期下方同一列） */
+function stationColdRow(ctx,loc,y){
+box(ctx,8,y,262,56,4);
+textC(ctx,loc,139,y+11,32,246);
+ctx.fillStyle="#000"; ctx.fillRect(278,y,98,56);
+ctx.fillStyle="#fff"; textC(ctx,"冷藏",327,y+9,36,90);
+ctx.fillStyle="#000";
+return y+56;
+}
+/* 置頂標頭：左單別大字、右出貨日期大字（同級），小標籤在日期上方；回傳分隔線下方 y（高 84） */
+function shipHeader(ctx,title,dateStr,y,brand){
+if(brand) textL(ctx,brand,8,y,18,180);
+textR(ctx,"出貨日期",376,y,18,120);
+textL(ctx,title,8,y+22,38,152);
+textR(ctx,fmtShipDate(dateStr),376,y+20,40,218);
+hline(ctx,y+72,3);
+return y+84;
+}
+
+/* 產品貼紙（紙本定案）：預購貼紙＋出貨日期大字置頂 / 站別框＋冷藏 / 顧客大字＋總瓶數框 /
+品名大字＋數量獨立框＋金額靠右，規格縮排（不印進貨價） */
+function renderStickerToCanvas(cv,order){
+var rows=productRows(order);
+var hasNote=!!(order.note && order.note.trim());
+var H=10+84+56+12+72+12+rows.length*78+18+58+(hasNote?52:0)+24;
+var ctx=ctxSetup(cv,H);
+var y=10;
+y=shipHeader(ctx,"預購貼紙",order.date,y,"");
+y=stationColdRow(ctx,order.loc,y); y+=12;
+textL(ctx,order.name,8,y,56,238);
+qtyBox(ctx,262,y,114,60,"共"+(order.lQty+order.mQty)+"瓶",30);
+y+=72; dashline(ctx,y); y+=12;
+rows.forEach(function(r){
+textL(ctx,r.name,8,y+4,36,130);
+qtyBox(ctx,146,y,104,48,r.qty+" 瓶",32);
+textR(ctx,money(r.amt),376,y+6,32,112);
+y+=50;
+textL(ctx,r.spec,30,y,20,300);
+y+=28;
+});
+y+=6; dashline(ctx,y); y+=12;
+textL(ctx,"合計",8,y+10,32,120);
+textR(ctx,money(amountOf(order)),376,y,48,220);
+y+=58;
+if(hasNote){
+y+=10; box(ctx,8,y,368,42,3);
+textC(ctx,"備註："+order.note.trim(),192,y+7,26,350);
+y+=42;
+}
+dashline(ctx,H-10);
+return binarizeCanvas1Bit(cv,PRINT_THRESHOLD);
+}
+
+/* 站別預購收據（紙本定案）：預購收據＋出貨日期大字置頂 / 站別框＋冷藏（日期下方）/
+顧客列（勾選＋姓名大字＋金額靠右）/ 每品項獨立數量框列（品名規格＋數量框＋金額）/ 站別合計靠右放大（不印進貨價） */
+function renderStationReceiptToCanvas(cv,locName,fullDateStr,orders,opts){
+var payLines = (opts && opts.showPayment && typeof paymentLines==="function") ? paymentLines() : [];
+var payH = payLines.length ? (56+14+34+payLines.length*30+10) : 0;
+var t=totalsOf(orders);
+var totalAmt=0; orders.forEach(function(o){ totalAmt+=amountOf(o); });
+var ordersH=0;
+orders.forEach(function(o){
+ordersH+=50+productRows(o).length*66+((o.note&&o.note.trim())?28:0)+16;
+});
+var H=10+84+56+12+30+ordersH+10+36+62+14+56+24+payH;
+var ctx=ctxSetup(cv,H);
+var y=10;
+y=shipHeader(ctx,"預購收據",fullDateStr,y,"五寮尖山羊乳");
+y=stationColdRow(ctx,locName,y); y+=12;
+textL(ctx,"共"+orders.length+"筆",8,y,22,180);
+textR(ctx,"大羊奶 "+t.L+"瓶 · 中羊奶 "+t.M+"瓶",376,y,22,240);
+y+=30;
+orders.forEach(function(o){
+checkBox(ctx,8,y+8);
+textL(ctx,o.name,44,y+4,36,220);
+textR(ctx,money(amountOf(o)),376,y+6,32,100);
+y+=50;
+productRows(o).forEach(function(r){
+textL(ctx,r.name,66,y+2,28,110);
+qtyBox(ctx,184,y,96,44,r.qty+" 瓶",30);
+textR(ctx,money(r.amt),376,y+6,28,88);
+y+=46;
+textL(ctx,r.spec,88,y,18,200);
+y+=20;
+});
+if(o.note && o.note.trim()){
+textL(ctx,"※ "+o.note.trim(),66,y,20,300);
+y+=28;
+}
+y+=6; dashline(ctx,y); y+=10;
+});
+textL(ctx,"大羊奶 "+t.L+"瓶 · 中羊奶 "+t.M+"瓶",8,y,22,300); y+=36;
+textL(ctx,"站別合計",8,y+12,34,150);
+textR(ctx,money(totalAmt),376,y,50,210);
+y+=62; hline(ctx,y,3); y+=14;
+textL(ctx,"點收人(簽章)：",8,y,26,190);
+ctx.fillRect(196,y+34,110,2);
+checkBox(ctx,316,y+2);
+textL(ctx,"核對",348,y+4,22,40);
+if(payLines.length){
+y+=56; dashline(ctx,y); y+=14;
+textL(ctx,"收款資訊",8,y,26,200); y+=34;
+payLines.forEach(function(ln){ textL(ctx,ln,8,y,22,368); y+=30; });
+}
+return binarizeCanvas1Bit(cv,PRINT_THRESHOLD);
+}
+
+/* 臨時收據（手寫表格保留，版式向簽單式靠：標籤值、分隔線、總額最大） */
+function renderTemporaryReceiptToCanvas(cv,locName,fullDateStr,rowHeight){
+rowHeight=rowHeight||60;
+var items=[["大羊奶","950g"],["中羊奶","500g"],["小饅頭","黑糖"],["小饅頭","原味"],["大饅頭","桂圓核桃"]];
+var headerH=40;
+var H=10+84+56+12+headerH+items.length*rowHeight+16+60+14+44+24;
+var ctx=ctxSetup(cv,H);
+var y=10;
+y=shipHeader(ctx,"臨時收據",fullDateStr,y,"五寮尖山羊乳");
+y=stationBox(ctx,locName,y); y+=12;
+var startX=8,endX=376,colW=[128,80,80,80],colX=[startX],cx=startX;
+colW.forEach(function(w){cx+=w;colX.push(cx);});
+box(ctx,startX,y,endX-startX,headerH,3);
+for(var i=1;i<colX.length-1;i++){ctx.beginPath();ctx.moveTo(colX[i],y);ctx.lineTo(colX[i],y+headerH);ctx.stroke();}
+["品項","進貨","退貨","盤點"].forEach(function(h,i){
+textC(ctx,h,(colX[i]+colX[i+1])/2,y+8,22,colW[i]-8);
+});
+y+=headerH;
+items.forEach(function(it){
+box(ctx,startX,y,endX-startX,rowHeight,2);
+for(var i=1;i<colX.length-1;i++){ctx.beginPath();ctx.moveTo(colX[i],y);ctx.lineTo(colX[i],y+rowHeight);ctx.stroke();}
+textL(ctx,it[0],startX+10,y+6,26,colW[0]-16);
+textL(ctx,it[1],startX+26,y+34,18,colW[0]-32);
+y+=rowHeight;
+});
+y+=16;
+textL(ctx,"總計（手寫）",8,y+10,32,190);
+box(ctx,206,y,170,52,3);
+y+=66; hline(ctx,y,2); y+=14;
+textL(ctx,"現場點收人：",8,y,26,170);
+ctx.fillRect(178,y+34,150,2);
+return binarizeCanvas1Bit(cv,PRINT_THRESHOLD);
+}
+
+/* 校正頁（入口低調，功能保留） */
+function renderCalibrationSheetToCanvas(cv){
+var H=590;
+var ctx=ctxSetup(cv,H);
+ctx.fillRect(0,0,384,2);
+for(var x=0;x<=384;x+=16){
+var is10=x%80===0,is5=x%40===0;
+ctx.fillRect(x===384?383:x,0,2,is10?18:(is5?12:6));
+if(is10&&x<380) textL(ctx,x+"px",x+2,18,12,70);
+}
+textR(ctx,"384px(48mm)",382,18,12,110);
+var y=38; ctx.fillRect(0,y,384,2); y+=8;
+textC(ctx,"字體與比例尺對照表",192,y,22,368); y+=30;
+textC(ctx,"▼ X軸常用對齊座標：80px / 155px / 240px ▼",192,y,14,368); y+=20;
+[80,155,240].forEach(function(ax){
+ctx.fillRect(ax,y,2,12);
+textL(ctx,ax+"px",ax+4,y-2,14,70);
+});
+y+=18; ctx.fillRect(0,y,384,2); y+=10;
+var ladder=[
+[16,"16px: 五寮尖山羊乳 0123456789"],
+[20,"20px: 五寮尖山羊乳 王大明 2大1中"],
+[24,"24px: 土農-本會 2026-12-17"],
+[28,"28px: 王大明 2大瓶"],
+[34,"34px: 2 大瓶, 1 中瓶"],
+[44,"44px: 王大明"],
+[54,"54px: 大羊奶: 12"],
+[68,"68px: 大瓶 8"]
+];
+ladder.forEach(function(it){
+textL(ctx,it[1],4,y,it[0],376); y+=it[0]+10;
+});
+y+=4;
+textL(ctx,"線條粗細: 上1px / 中2px / 下4px",4,y,16,368); y+=22;
+ctx.fillRect(0,y,384,1); y+=8;
+ctx.fillRect(0,y,384,2); y+=8;
+ctx.fillRect(0,y,384,4);
+return binarizeCanvas1Bit(cv,PRINT_THRESHOLD);
+}
+async function printCalibration(){
+renderCalibrationSheetToCanvas($("previewCanvasCalibration"));
+await printCanvas($("previewCanvasCalibration"),"校正頁",1);
+}
+
+/* 配貨清單（紙本定案）：配貨清單＋出貨日期大字置頂 / 站別框 / 勾選＋姓名大字＋金額靠右 /
+數量獨立加框列（大／中各一框，不與姓名品名同行擠）/ 站別小計靠右 / 總計最大靠右（不印進貨價） */
+function renderPickingToCanvas(cv){
+var sel=selectedOrders();
+var grouped={};
+sel.forEach(function(o){(grouped[o.loc]=grouped[o.loc]||[]).push(o);});
+var locs=Object.keys(grouped);
+var H=10+84+12;
+if(!sel.length) H=240;
+else{
+locs.forEach(function(loc){
+H+=56+12;
+grouped[loc].forEach(function(o){ H+=50+54+((o.note&&o.note.trim())?28:0); });
+H+=40+12;
+});
+H+=36+64+24;
+}
+var ctx=ctxSetup(cv,H);
+var y=10;
+y=shipHeader(ctx,"配貨清單",todayStr(),y,"五寮尖山羊乳");
+if(!sel.length){
+textL(ctx,"（尚無勾選訂單）",8,y,22,368);
+return binarizeCanvas1Bit(cv,PRINT_THRESHOLD);
+}
+locs.forEach(function(loc){
+var orders=grouped[loc], t=totalsOf(orders);
+var locAmt=0; orders.forEach(function(o){ locAmt+=amountOf(o); });
+y=stationBox(ctx,loc,y); y+=12;
+orders.forEach(function(o){
+checkBox(ctx,8,y+8);
+textL(ctx,o.name,44,y+4,36,220);
+textR(ctx,money(amountOf(o)),376,y+6,32,100);
+y+=50;
+var bx=66;
+productRows(o).forEach(function(r){
+qtyBox(ctx,bx,y,140,44,r.name+" "+r.qty+"瓶",26);
+bx+=152;
+});
+y+=54;
+if(o.note && o.note.trim()){
+textL(ctx,"※ "+o.note.trim(),66,y,20,300);
+y+=28;
+}
+});
+textL(ctx,"小計 "+t.count+"筆 · 大"+t.L+" 中"+t.M,8,y+4,22,260);
+textR(ctx,money(locAmt),376,y,30,120);
+y+=40; dashline(ctx,y); y+=12;
+});
+var gt=totalsOf(sel), gtAmt=0;
+sel.forEach(function(o){ gtAmt+=amountOf(o); });
+textL(ctx,"大羊奶 "+gt.L+"瓶 · 中羊奶 "+gt.M+"瓶",8,y,22,320); y+=36;
+textL(ctx,"總計",8,y+12,36,110);
+textR(ctx,money(gtAmt),376,y,52,240);
+return binarizeCanvas1Bit(cv,PRINT_THRESHOLD);
+}
+
+function renderPicking(){
+var sel=selectedOrders(), t=totalsOf(sel);
+$("pickSummary").innerHTML = sel.length
+? '<span class="amber" style="font-size:16px;font-weight:800">已勾選 '+t.count+' 筆 · 大瓶 '+t.L+' · 中瓶 '+t.M+'</span><div class="muted" style="margin-top:6px">後台毛利彙總（不列印）：營收 '+money(marginTotals(sel).rev)+' − 進貨成本 '+money(marginTotals(sel).cost)+' ＝ 毛利 <b style="color:#5E8C5A">'+money(marginTotals(sel).margin)+'</b></div>'
+: '<span class="muted">尚無勾選訂單，請先到「預購作業」勾選。</span>';
+var grouped={};
+sel.forEach(function(o){(grouped[o.loc]=grouped[o.loc]||[]).push(o);});
+var html='<table class="pick"><tr><th>站點</th><th class="num">筆數</th><th class="num">大瓶</th><th class="num">中瓶</th></tr>';
+Object.keys(grouped).forEach(function(loc){
+var lt=totalsOf(grouped[loc]);
+html+="<tr><td>"+esc(loc)+'</td><td class="num">'+lt.count+'</td><td class="num">'+lt.L+'</td><td class="num">'+lt.M+"</td></tr>";
+});
+html+='<tr><td><b>總計</b></td><td class="num">'+t.count+'</td><td class="num">'+t.L+'</td><td class="num">'+t.M+"</td></tr></table>";
+$("pickTableWrap").innerHTML = sel.length?html:"";
+renderPickingToCanvas($("previewCanvasPicking"));
+}
+
+function renderAllPreviews(){
+var sample={loc:"三峽農會-本會",date:todayStr(),name:"王大明",lQty:2,mQty:1,
+note:($("manualNote").value.trim()||"阿順通知")};
+renderStickerToCanvas($("previewCanvasSticker"),sample);
+renderStationReceiptToCanvas($("previewCanvasReceipt"),"三峽農會-本會",todayStr(),[
+{name:"王大明",lQty:2,mQty:1,note:"阿順通知"},
+{name:"陳小華",lQty:1,mQty:0,note:"每週預購"},
+{name:"林班長",lQty:0,mQty:3,note:""}
+],{showPayment:(typeof showPaymentEffective==="function"?showPaymentEffective("三峽農會-本會",null):false)});
+renderTemporaryReceiptToCanvas($("previewCanvasTempReceipt"),"三峽農會-碧萃","",60);
+renderCalibrationSheetToCanvas($("previewCanvasCalibration"));
+}
+</script>
+
+<script>
+/* ===== 藍牙連線（實證寫法：Quick 名稱篩選優先） =====
+實測 log：All(acceptAllDevices+3UUID) 在 Bluefy 回錯誤 String=2；
+Quick(filters Printer/XP + 3UUID) 成功選到 Printer001，FF02 write 成功出紙。
+因此 acceptAllDevices 只放最後保底。 */
+var OPTIONAL_SERVICES=[
+"000018f0-0000-1000-8000-00805f9b34fb",
+"e7810a71-73ae-499d-8c15-faa9aef0c3f2",
+"49535343-fe7d-4ae5-8fa9-9fafd205e455"
+];
+var bluetoothDevice=null, printerCharacteristic=null, printing=false;
+var BLE_CHUNK=100; var BLE_DELAY=12; var BLE_STRIP=32; /* 內部保守傳輸寫死：GS v0 分條32列、chunk100B、間隔12ms、閾值180、自動切紙 */
+
+/* 份數（唯一保留的列印設定，記住） */
+function getCopies(){
+var v=1;
+try{ v=parseInt(localStorage.getItem("wuliaojian_print_copies")||"1",10)||1; }catch(e){}
+return Math.min(5,Math.max(1,v));
+}
+function setCopies(v){
+v=Math.min(5,Math.max(1,parseInt(v,10)||1));
+try{ localStorage.setItem("wuliaojian_print_copies",String(v)); }catch(e){}
+document.querySelectorAll(".copiesSel").forEach(function(s){ s.value=String(v); });
+}
+function initCopies(){ setCopies(getCopies()); }
+
+function log(msg,type){
+var el=$("logConsole");
+var time=new Date().toLocaleTimeString("zh-TW",{hour12:false});
+var cls=type==="err"?"err":(type==="ok"?"ok":"");
+el.innerHTML='<div class="'+cls+'">['+time+"] "+esc(msg)+"</div>"+el.innerHTML;
+}
+function errDetail(e){
+if(!e) return "(無錯誤物件)";
+return "name="+(e.name||"(無)")+" | message="+(e.message||"(無)")+" | code="+(e.code==null?"(無)":e.code)+" | String="+String(e);
+}
+function isUserCancel(e){
+var t=((e&&e.name)||"")+" "+((e&&e.message)||"");
+return /cancel/i.test(t)||(e&&e.name==="AbortError");
+}
+function setConn(state,text){
+var b=$("connBtn");
+b.className=state||"";
+b.textContent=text;
+}
+function bleStrategies(){
+return [
+{name:"Quick 快速配對 filters Printer/XP + optionalServices(3 UUID)",
+opts:{filters:[{namePrefix:"Printer"},{namePrefix:"XP"}],optionalServices:OPTIONAL_SERVICES}},
+{name:"擴充名稱篩選 Q90/BT/Xprinter + optionalServices(3 UUID)",
+opts:{filters:[{namePrefix:"Q90"},{namePrefix:"BT"},{namePrefix:"Xprinter"}],optionalServices:OPTIONAL_SERVICES}},
+{name:"保底 acceptAllDevices（Bluefy 實測回錯誤 2，僅最後嘗試）",
+opts:{acceptAllDevices:true,optionalServices:OPTIONAL_SERVICES}}
+];
+}
+async function connectToDevice(device){
+bluetoothDevice=device;
+if(!device._discHooked){
+device._discHooked=true;
+device.addEventListener("gattserverdisconnected",function(){
+printerCharacteristic=null;
+setConn("","🔴 已斷線 · 點我連線");
+log("⚠️ 藍牙印表機已斷線","err");
+});
+}
+try{
+log("GATT connect…");
+var server=await device.gatt.connect();
+log("GATT 已連線，列服務與特徵…");
+var services=[];
+try{
+services=await server.getPrimaryServices();
+log("getPrimaryServices 回傳 "+services.length+" 個服務");
+}catch(e){ log("getPrimaryServices 失敗："+errDetail(e)+"，改逐一嘗試","err");}
+if(!services.length){
+for(var s=0;s<OPTIONAL_SERVICES.length;s++){
+try{ services.push(await server.getPrimaryService(OPTIONAL_SERVICES[s]));}
+catch(e){ log("getPrimaryService "+OPTIONAL_SERVICES[s]+" 無");}
+}
+}
+var writables=[];
+for(var a=0;a<services.length;a++){
+log("服務 "+services[a].uuid.toUpperCase());
+var chars=[];
+try{ chars=await services[a].getCharacteristics();}
+catch(e){ log(" （讀取特徵失敗："+errDetail(e)+"）","err"); continue;}
+for(var c=0;c<chars.length;c++){
+var p=chars[c].properties, props=[];
+["read","write","writeWithoutResponse","notify","indicate"].forEach(function(k){if(p[k])props.push(k);});
+log(" 特徵 "+chars[c].uuid.toUpperCase()+" ["+props.join(",")+"]");
+if(p.write||p.writeWithoutResponse) writables.push(chars[c]);
+}
+}
+if(!writables.length) throw new Error("找不到可寫入的藍牙特徵值");
+/* FF02 優先（實證出紙特徵），其次第一個 write，再 writeWithoutResponse */
+printerCharacteristic=null;
+for(var w=0;w<writables.length;w++){
+if(writables[w].uuid.toLowerCase().indexOf("ff02")!==-1){ printerCharacteristic=writables[w]; break;}
+}
+if(!printerCharacteristic){
+for(var w2=0;w2<writables.length;w2++){
+if(writables[w2].properties.write){ printerCharacteristic=writables[w2]; break;}
+}
+}
+if(!printerCharacteristic) printerCharacteristic=writables[0];
+log("✅ 選用寫入特徵："+printerCharacteristic.uuid.toUpperCase()
++"（"+(printerCharacteristic.properties.write?"write":"writeWithoutResponse")+"）","ok");
+setConn("on","🟢 已連線 "+(device.name||"印表機"));
+log("✅ 藍牙連線成功！可以列印。","ok");
+return true;
+}catch(e){
+printerCharacteristic=null;
+setConn("","🔴 未連線 · 點我連線");
+log("GATT/服務探索失敗："+errDetail(e),"err");
+return false;
+}
+}
+async function connectPrinter(){
+if(printerCharacteristic && bluetoothDevice && bluetoothDevice.gatt && bluetoothDevice.gatt.connected){
+log("印表機已連線："+(bluetoothDevice.name||"Printer001"),"ok");
+return true;
+}
+if(!navigator.bluetooth){
+log("navigator.bluetooth 不存在：請用 Bluefy 開啟 HTTPS 網址（Safari/CodePen 預覽框不支援）","err");
+alert("此瀏覽器無 Web Bluetooth，請用 Bluefy 直接開 GitHub Pages 網址。");
+switchTab(4,"連線機台");
+return false;
+}
+setConn("busy","🟡 連線中…");
+/* 已配對裝置先直接重連，不跳選單 */
+if(bluetoothDevice){
+log("嘗試直接重連已配對裝置："+(bluetoothDevice.name||"Printer001"));
+if(await connectToDevice(bluetoothDevice)) return true;
+}
+log("環境：secureContext="+window.isSecureContext+" protocol="+location.protocol+" host="+location.host+" BluefyUA="+/Bluefy/i.test(navigator.userAgent));
+var strategies=bleStrategies(), device=null, lastErr=null;
+for(var i=0;i<strategies.length;i++){
+log("--- requestDevice "+strategies[i].name+" …");
+try{
+device=await navigator.bluetooth.requestDevice(strategies[i].opts);
+log(strategies[i].name+" 成功，已選裝置："+(device.name||"(無名稱)"),"ok");
+break;
+}catch(e){
+lastErr=e;
+log(strategies[i].name+" 失敗："+errDetail(e),"err");
+if(isUserCancel(e)){ log("偵測為使用者取消，停止嘗試。"); break;}
+}
+}
+if(!device){
+setConn("","🔴 未連線 · 點我連線");
+log("連線失敗。請確認：印表機開機、Bluefy 藍牙權限開啟、未被系統藍牙佔用、用 Bluefy 直接開 HTTPS 網址（不要 CodePen）。","err");
+return false;
+}
+return await connectToDevice(device);
+}
+/* 開站自動檢查：有已授權裝置就自動重連（getDevices），沒有就亮紅燈等點按 */
+async function autoCheckPrinter(){
+if(!navigator.bluetooth){
+setConn("","🔴 未連線 · 點我連線");
+return;
+}
+if(navigator.bluetooth.getDevices){
+try{
+var devs=await navigator.bluetooth.getDevices();
+var d=null;
+for(var i=0;i<devs.length;i++){
+var n=devs[i].name||"";
+if(n.indexOf("Printer")===0||n.indexOf("XP")===0){ d=devs[i]; break;}
+}
+if(!d && devs.length) d=devs[0];
+if(d){
+bluetoothDevice=d;
+setConn("busy","🟡 已配對 · 連線中…");
+log("開站自動檢查：找到已授權裝置 "+(d.name||"Printer001")+"，自動重連…");
+if(await connectToDevice(d)) return;
+setConn("busy","🟡 已配對 · 點我連線");
+return;
+}
+log("開站自動檢查：尚無已授權裝置，點右上角燈號連線一次即可。");
+}catch(e){
+log("開站自動檢查 getDevices 不支援/失敗："+errDetail(e)+"（點燈手動連線即可）");
+}
+}
+setConn("","🔴 未連線 · 點我連線");
+}
+function disconnectPrinter(){
+if(bluetoothDevice&&bluetoothDevice.gatt&&bluetoothDevice.gatt.connected) bluetoothDevice.gatt.disconnect();
+printerCharacteristic=null;
+setConn("","🔴 未連線 · 點我連線");
+log("已中斷連線。");
+}
+function copyLog(){
+var text=$("logConsole").innerText;
+if(navigator.clipboard&&navigator.clipboard.writeText){
+navigator.clipboard.writeText(text).then(function(){log("（log 已複製）","ok");},
+function(){log("複製失敗，請長按 log 全選複製","err");});
+}else log("複製失敗，請長按 log 全選複製","err");
+}
+
+/* ===== GS v 0 分條封包（每條32列）+ 傳輸：保守參數寫死 ===== */
+function compileCanvasToSingleGSv0Packet(canvas){
+var W=canvas.width,H=canvas.height,bytesPerRow=W/8;
+var img=canvas.getContext("2d").getImageData(0,0,W,H).data;
+var parts=[new Uint8Array([0x1B,0x40,0x1D,0x28,0x4B,0x02,0x00,0x31,0x00])];
+for(var y0=0;y0<H;y0+=BLE_STRIP){
+var rows=Math.min(BLE_STRIP,H-y0);
+var seg=new Uint8Array(8+bytesPerRow*rows);
+seg.set([0x1D,0x76,0x30,0x00,bytesPerRow&0xFF,(bytesPerRow>>8)&0xFF,rows&0xFF,(rows>>8)&0xFF],0);
+for(var y=0;y<rows;y++)for(var bx=0;bx<bytesPerRow;bx++){
+var byte=0;
+for(var bit=0;bit<8;bit++){
+var x=bx*8+bit, idx=((y0+y)*W+x)*4;
+if(img[idx]<128) byte|=(1<<(7-bit));
+}
+seg[8+y*bytesPerRow+bx]=byte;
+}
+parts.push(seg);
+}
+parts.push(new Uint8Array([0x0A,0x0A,0x0A,0x0A,0x1D,0x56,0x42,0x00])); /* 自動切紙 */
+var total=parts.reduce(function(s,c){return s+c.length},0);
+var packet=new Uint8Array(total),off=0;
+parts.forEach(function(c){packet.set(c,off);off+=c.length});
+return packet;
+}
+function setProgress(pct,text){
+$("txBar").style.width=pct+"%";
+$("txProgressText").innerText=text;
+}
+async function sendPacketFast(packet){
+if(!printerCharacteristic || !(bluetoothDevice && bluetoothDevice.gatt && bluetoothDevice.gatt.connected)){
+var ok=await connectPrinter(); /* 列印時自動連線 */
+if(!ok) return false;
+}
+var total=packet.length;
+try{
+for(var i=0;i<total;i+=BLE_CHUNK){
+var chunk=packet.slice(i,Math.min(i+BLE_CHUNK,total));
+if(printerCharacteristic.properties.write){
+if(printerCharacteristic.writeValueWithResponse)
+await printerCharacteristic.writeValueWithResponse(chunk);
+else
+await printerCharacteristic.writeValue(chunk);
+}else{
+await printerCharacteristic.writeValueWithoutResponse(chunk);
+await new Promise(function(r){setTimeout(r,BLE_DELAY);});
+}
+if(i%(BLE_CHUNK*8)===0){
+var pct=Math.round(i/total*100);
+setProgress(pct,"傳輸中 "+pct+"%");
+}
+}
+setProgress(100,"100% 完成");
+return true;
+}catch(e){
+setProgress(0,"傳輸錯誤");
+log("傳輸失敗: "+errDetail(e),"err");
+return false;
+}
+}
+async function printCanvas(canvas,label,copiesOverride){
+if(printing){ log("列印進行中，請稍候…"); return false;}
+printing=true;
+try{
+var copies=copiesOverride||getCopies();
+var packet=compileCanvasToSingleGSv0Packet(canvas);
+log("開始列印("+(label||"")+ " "+canvas.width+"x"+canvas.height+"px, "+packet.length+" bytes, "+copies+"份)...");
+for(var c=0;c<copies;c++){
+if(copies>1) setProgress(Math.round(c/copies*100),"第 "+(c+1)+"/"+copies+" 份");
+var ok=await sendPacketFast(packet);
+if(!ok) return false;
+if(c<copies-1) await new Promise(function(r){setTimeout(r,180);});
+}
+log("✅列印完成！","ok");
+return true;
+}finally{ printing=false;}
+}
+async function testPrintCurrentCanvas(canvasId,title){
+renderAllPreviews();
+await printCanvas($(canvasId),title,1);
+}
+async function testPrintAscii(){
+if(printing) return;
+printing=true;
+try{
+var lines=["XP-Q90EC TEST","------------------------------","Bluetooth OK",
+"Preorder print ready","58mm / 384 dots","",new Date().toLocaleString(),
+"------------------------------",""];
+var bytes=[0x1B,0x40,0x1B,0x61,0x01];
+lines.join("\n").split("").forEach(function(ch){bytes.push(ch.charCodeAt(0)&0x7F);});
+bytes.push(0x0A,0x0A,0x0A,0x0A,0x1D,0x56,0x42,0x00);
+log("送出 ASCII 測試列印："+bytes.length+" bytes");
+if(await sendPacketFast(new Uint8Array(bytes)))
+log("測試列印送出完成，請看印表機是否出紙。","ok");
+}finally{ printing=false;}
+}
+
+/* ===== 列印動作 ===== */
+async function printSingleStickerRaster(id){
+var order=orderQueue.find(function(o){return o.id===id;});
+if(!order) return;
+var cv=document.createElement("canvas");
+renderStickerToCanvas(cv,order);
+if(await printCanvas(cv,"貼紙 "+order.name)){
+printedStickerIds[id]=true; renderQueueList();
+}
+}
+async function printGroupLabelsRaster(loc){
+var toPrint=orderQueue.filter(function(o){return o.loc===loc&&o.selected;});
+if(!toPrint.length) return alert("該站點目前沒有勾選任何客戶！");
+var remain=toPrint.filter(function(o){return!printedStickerIds[o.id];});
+if(!remain.length){
+if(!confirm("本站貼紙都印過了，要全部重印嗎？")) return;
+toPrint.forEach(function(o){delete printedStickerIds[o.id];});
+remain=toPrint;
+}else if(remain.length<toPrint.length){
+log("續印模式：跳過已印 "+(toPrint.length-remain.length)+" 張，剩 "+remain.length+" 張");
+}
+if(printing) return;
+printing=true;
+try{
+var copies=getCopies();
+log("開始批次印製貼紙，共 "+remain.length+" 張（每張 "+copies+" 份）...");
+var cv=document.createElement("canvas");
+for(var i=0;i<remain.length;i++){
+renderStickerToCanvas(cv,remain[i]);
+var packet=compileCanvasToSingleGSv0Packet(cv);
+log("正在印製 ("+(i+1)+"/"+remain.length+")："+remain[i].name);
+setProgress(Math.round(i/remain.length*100),"貼紙 "+(i+1)+"/"+remain.length);
+for(var c=0;c<copies;c++){
+var ok=await sendPacketFast(packet);
+if(!ok){
+log("批次中斷，已印 "+i+" 張。修好後再按一次會自動續印剩下的。","err");
+renderQueueList();
+return;
+}
+if(c<copies-1) await new Promise(function(r){setTimeout(r,180);});
+}
+printedStickerIds[remain[i].id]=true;
+await new Promise(function(r){setTimeout(r,180);});
+}
+setProgress(100,"貼紙完成");
+log("✅共 "+remain.length+" 張貼紙全部列印完成！","ok");
+renderQueueList();
+}finally{ printing=false;}
+}
+async function printPickingList(){
+renderPicking();
+if(!selectedOrders().length) return alert("尚無勾選訂單，請先勾選要配貨的訂單。");
+await printCanvas($("previewCanvasPicking"),"配貨總清單");
+}
+
+/* ===== 出貨單 Modal ===== */
+function openReceiptModal(loc){
+currentReceiptLoc=loc;
+var toPrint=orderQueue.filter(function(o){return o.loc===loc&&o.selected;});
+var t=totalsOf(toPrint);
+$("modalLoc").innerText=loc;
+$("modalTotals").innerText="共 "+t.count+" 筆 ｜ 大瓶 "+t.L+" ＋ 中瓶 "+t.M;
+var tmrw=new Date(); tmrw.setDate(tmrw.getDate()+1);
+$("modalDate").value=tmrw.getFullYear()+"-"+String(tmrw.getMonth()+1).padStart(2,"0")+"-"+String(tmrw.getDate()).padStart(2,"0");
+$("blankDateCheckbox").checked=false;
+document.querySelector('input[name="receiptType"][value="preorder"]').checked=true;
+if(typeof syncPaymentToggles==="function") syncPaymentToggles(loc,toPrint);
+updateModalReceiptPreview();
+$("receiptModal").classList.add("show");
+}
+function closeReceiptModal(){ $("receiptModal").classList.remove("show");}
+function updateModalReceiptPreview(){
+var type=document.querySelector('input[name="receiptType"]:checked').value;
+var blank=$("blankDateCheckbox").checked;
+var dateVal=$("modalDate").value;
+var fullDateStr=blank ? "" : dateVal; /* 出貨日期大字 YYYY/MM/DD，不印時間／星期；空白印 ____/__/__ 手寫 */
+var toPrint=orderQueue.filter(function(o){return o.loc===currentReceiptLoc&&o.selected;});
+if(type==="preorder"){
+if(typeof syncPaymentToggles==="function") syncPaymentToggles(currentReceiptLoc,toPrint);
+renderStationReceiptToCanvas($("modalReceiptCanvas"),currentReceiptLoc,fullDateStr,toPrint,{showPayment:(typeof showPaymentEffective==="function"?showPaymentEffective(currentReceiptLoc,toPrint):false)});
+}else
+renderTemporaryReceiptToCanvas($("modalReceiptCanvas"),currentReceiptLoc,fullDateStr,getGlobalPrintStyle().tempRowH);
+}
+async function printStationReceiptRaster(){
+var btn=$("btnConfirmPrintReceipt");
+btn.disabled=true;
+try{
+updateModalReceiptPreview();
+if(await printCanvas($("modalReceiptCanvas"),"站點出貨單 "+currentReceiptLoc))
+closeReceiptModal();
+}finally{ btn.disabled=false;}
+}
+
+
+/* ===== 收款資訊開關＋顧客群組標籤（v10.5）=====
+   開關記住上次（localStorage）；主檔 hidePayment（master/settings、站別、顧客任一為 true）
+   自動關閉且不可手動開啟，主檔解除後回復上次選擇（不覆寫偏好）。
+   收款文字：master/settings.paymentInfo 優先；無則用正式版內建（與 CRM 同一份）；預覽版為假資料。
+   群組：master/customers 的 group/groupName/category 或 type 對應標籤
+   （團體預購/門市代售=B2B 棕、家庭號=B2C 粉、晨間等=B2C 橘）。 */
+var PAYMENT_FALLBACK_LINES = ["轉帳匯款:", "三峽分局", "帳號：03113250513672", "戶名：邱順群", "4）LinePay好友轉帳，", "可加LINEID：qwerty1025", "請小幫手:賣羊奶的阿順收", "Line連結: https://line.me/ti/p/mMAa5btwik"];
+var showPaymentPref = true;
+try{ var _sp = localStorage.getItem("wuliaojian_show_payment_v105"); if(_sp!==null) showPaymentPref = (_sp==="1"); }catch(e){}
+var masterSettings = {};
+var masterStationHide = {};
+var masterHideSeen = false;
+function paymentLines(){
+var t = (masterSettings && typeof masterSettings.paymentInfo==="string") ? masterSettings.paymentInfo : "";
+var lines = t ? t.split("\n").map(function(x){return x.trim();}).filter(Boolean) : PAYMENT_FALLBACK_LINES.slice();
+return lines.slice(0,10);
+}
+function findMasterCustomer(name){
+if(typeof masterCustomers==="undefined") return null;
+for(var i=0;i<masterCustomers.length;i++){ if(masterCustomers[i].name===name) return masterCustomers[i]; }
+return null;
+}
+function customerGroupInfo(c){
+if(!c) return null;
+var g = String(c.group||c.groupName||c.category||"").trim();
+var t = String(c.type||"").trim();
+var v = g || t;
+if(!v) return null;
+if(/門市代售|代售/.test(v)) return {label:"B2B · 門市代售", cls:"gtag-b2b"};
+if(/團體預購|團購/.test(v)) return {label:"B2B · 團體預購", cls:"gtag-b2b"};
+if(/^b2b$/i.test(v)) return {label:"B2B", cls:"gtag-b2b"};
+if(/b2b/i.test(v)) return {label:v, cls:"gtag-b2b"};
+if(/家庭號/.test(v)) return {label:"B2C · 家庭號", cls:"gtag-pink"};
+if(/晨間/.test(v)) return {label:"B2C · 晨間", cls:"gtag-b2c"};
+if(/^b2c$/i.test(v)) return {label:"B2C", cls:"gtag-b2c"};
+return {label:"B2C · "+v, cls:"gtag-b2c"};
+}
+function groupTagHtml(orderOrName){
+var info = null;
+if(orderOrName && typeof orderOrName==="object"){
+info = customerGroupInfo(orderOrName) || customerGroupInfo(findMasterCustomer(orderOrName.name));
+}else{
+info = customerGroupInfo(findMasterCustomer(String(orderOrName||"")));
+}
+return info ? '<span class="gtag '+info.cls+'">'+esc(info.label)+'</span>' : "";
+}
+function masterHidePaymentFor(loc,orders){
+if(masterSettings && masterSettings.hidePayment===true) return true;
+if(loc && masterStationHide[loc]) return true;
+if(orders && orders.length){
+for(var i=0;i<orders.length;i++){
+var c = findMasterCustomer(orders[i].name);
+if(c && c.hidePayment) return true;
+if(orders[i].hidePayment===true) return true;
+}
+}
+return false;
+}
+function showPaymentEffective(loc,orders){
+return showPaymentPref && !masterHidePaymentFor(loc,orders);
+}
+function syncPaymentToggles(loc,orders){
+var hide = masterHidePaymentFor(loc,orders);
+document.querySelectorAll(".payToggle").forEach(function(el){
+el.checked = showPaymentPref && !hide;
+el.disabled = hide;
+});
+document.querySelectorAll(".payHint").forEach(function(el){
+el.textContent = hide ? "主檔 hidePayment 已自動關閉（此站別／顧客不顯示）" : "記住上次選擇；主檔 hidePayment 會自動關閉";
+});
+if(hide && !masterHideSeen){ masterHideSeen = true; log("主檔 hidePayment：站別收據收款資訊已自動關閉。"); }
+if(!hide) masterHideSeen = false;
+}
+function setShowPayment(on){
+showPaymentPref = !!on;
+try{ localStorage.setItem("wuliaojian_show_payment_v105", showPaymentPref?"1":"0"); }catch(e){}
+syncPaymentToggles(currentReceiptLoc, orderQueue.filter(function(o){return o.loc===currentReceiptLoc&&o.selected;}));
+renderAllPreviews();
+if($("receiptModal") && $("receiptModal").classList.contains("show")) updateModalReceiptPreview();
+log("站別收據收款資訊："+(showPaymentPref?"顯示":"不顯示")+"（已記住）","ok");
+}
+function applyMasterSettings(data){
+masterSettings = (data && typeof data==="object") ? data : {};
+if(masterSettings.hidePayment!==undefined) masterSettings.hidePayment = masterIsActive(masterSettings.hidePayment);
+syncPaymentToggles(currentReceiptLoc, orderQueue.filter(function(o){return o.loc===currentReceiptLoc&&o.selected;}));
+renderAllPreviews();
+if($("receiptModal") && $("receiptModal").classList.contains("show")) updateModalReceiptPreview();
+}
+
+/* ===== 共用主檔 master/ 同步（v10.5；版式/列印不變）=====
+   master/products：goat_large→PRICE_L/COST_L、goat_mid→PRICE_M/COST_M（active 才覆蓋）
+   master/stations：active 站別依 sort 優先合併進 stationList；無主檔 fallback 原清單
+   master/customers：manualName datalist 自動完成，選到顧客自動切換其 station
+   手動改價仍存 localStorage；主檔一有更新以主檔為準（log 提示），不回寫 localStorage。
+   IS_DEMO 預覽版不連雲端（initMasterSync guard）。 */
+var baseStationList = stationList.slice();
+var masterCustomers = [];
+var masterPendingStation = "";
+var masterCustomerAppliedKey = "";
+var masterProductsSeen = false, masterStationsSeen = false, masterCustomersSeen = false;
+function masterIsActive(v){ return v===true || v===1 || v==="true"; }
+function masterNum(v){ return (v!==null && v!==undefined && v!=="" && isFinite(Number(v)) && Number(v)>=0) ? Number(v) : null; }
+function refreshAfterMasterPrice(){
+initProductSettings();
+renderQueueList();
+renderAllPreviews();
+if($("tab-3") && !$("tab-3").classList.contains("hidden")) renderPicking();
+if($("receiptModal") && $("receiptModal").classList.contains("show")) updateModalReceiptPreview();
+}
+function applyMasterProducts(data){
+if(!data || typeof data!=="object") return; /* 無主檔：fallback localStorage/預設 141/83，不動 */
+var changed = false, applied = false;
+var gl = data.goat_large, gm = data.goat_mid;
+if(gl && masterIsActive(gl.active)){
+var pl = masterNum(gl.price), cl = masterNum(gl.costPrice);
+if(pl!==null){ applied = true; if(pl!==PRICE_L){ PRICE_L = pl; changed = true; } }
+if(cl!==null){ applied = true; if(cl!==COST_L){ COST_L = cl; changed = true; } }
+}
+if(gm && masterIsActive(gm.active)){
+var pm = masterNum(gm.price), cm = masterNum(gm.costPrice);
+if(pm!==null){ applied = true; if(pm!==PRICE_M){ PRICE_M = pm; changed = true; } }
+if(cm!==null){ applied = true; if(cm!==COST_M){ COST_M = cm; changed = true; } }
+}
+if(!applied) return;
+if(changed || !masterProductsSeen){
+masterProductsSeen = true;
+refreshAfterMasterPrice();
+log("已套用共用主檔商品價格（主檔為準）：大羊奶 售價"+money(PRICE_L)+"／進貨"+money(COST_L)+"；中羊奶 售價"+money(PRICE_M)+"／進貨"+money(COST_M),"ok");
+}
+}
+function applyMasterStations(data){
+var prev = stationList.join("\u0001");
+if(!data || typeof data!=="object" || !Object.keys(data).length){
+/* 無主檔：fallback 原站別清單（含本機自訂站點） */
+stationList = Array.from(new Set(baseStationList.concat(savedCustomLocs)));
+masterStationHide = {};
+syncPaymentToggles(currentReceiptLoc, orderQueue.filter(function(o){return o.loc===currentReceiptLoc&&o.selected;}));
+if(stationList.join("\u0001")!==prev) updateManualLocRadios();
+if(masterStationsSeen){ masterStationsSeen = false; log("共用主檔站別已清空，回復原站別清單。"); }
+return;
+}
+var inactiveNames = {};
+masterStationHide = {};
+var active = Object.keys(data).map(function(id){
+var st = data[id] || {};
+var name = String(st.name||"").trim();
+if(name && masterIsActive(st.hidePayment)) masterStationHide[name] = true;
+if(name && !masterIsActive(st.active)) inactiveNames[name] = true;
+return { name:name, active:masterIsActive(st.active), sort:(masterNum(st.sort)===null? 1e9 : Number(st.sort)) };
+}).filter(function(st){ return st.name && st.active; });
+active.sort(function(a,b){ return (a.sort-b.sort) || a.name.localeCompare(b.name,"zh-Hant"); });
+var masterNames = active.map(function(st){ return st.name; });
+var rest = baseStationList.concat(savedCustomLocs).filter(function(n){ return !inactiveNames[n]; });
+stationList = Array.from(new Set(masterNames.concat(rest)));
+masterStationsSeen = true;
+syncPaymentToggles(currentReceiptLoc, orderQueue.filter(function(o){return o.loc===currentReceiptLoc&&o.selected;}));
+if(stationList.join("\u0001")!==prev){
+updateManualLocRadios();
+log("已套用共用主檔站別（active "+masterNames.length+" 站優先排序）："+masterNames.join("、"),"ok");
+}
+if(masterPendingStation) onManualNameInput(); /* 顧客站別剛進清單時補切換 */
+}
+function applyMasterCustomers(data){
+var list = [];
+if(data && typeof data==="object"){
+list = Object.keys(data).map(function(id){
+var c = data[id] || {};
+return { id:id, name:String(c.name||"").trim(), station:String(c.station||"").trim(),
+area:String(c.area||"").trim(), active:masterIsActive(c.active),
+type:String(c.type||"").trim(), group:String(c.group||c.groupName||c.category||"").trim(),
+hidePayment:masterIsActive(c.hidePayment) };
+}).filter(function(c){ return c.name && c.active; });
+list.sort(function(a,b){ return a.name.localeCompare(b.name,"zh-Hant"); });
+}
+masterCustomers = list;
+var dl = $("manualNameList");
+if(dl) dl.innerHTML = list.map(function(c){
+var gi = customerGroupInfo(c);
+var label = [gi?gi.label:"", c.station || c.area].filter(Boolean).join(" · ");
+return '<option value="'+esc(c.name)+'"'+(label? ' label="'+esc(label)+'"' : "")+'></option>';
+}).join("");
+if(list.length && !masterCustomersSeen) log("已載入共用主檔顧客 "+list.length+" 筆，姓名欄可自動完成。","ok");
+masterCustomersSeen = list.length>0;
+renderQueueList();
+syncPaymentToggles(currentReceiptLoc, orderQueue.filter(function(o){return o.loc===currentReceiptLoc&&o.selected;}));
+if($("manualName") && $("manualName").value.trim()) onManualNameInput();
+}
+function onManualNameInput(){
+var el = $("manualName"); if(!el) return;
+var name = el.value.trim();
+var tagEl = $("manualGroupTag");
+if(!name){ masterCustomerAppliedKey = ""; masterPendingStation = ""; if(tagEl) tagEl.innerHTML = ""; return; }
+var c = null;
+for(var i=0;i<masterCustomers.length;i++){ if(masterCustomers[i].name===name){ c = masterCustomers[i]; break; } }
+if(tagEl) tagEl.innerHTML = c ? groupTagHtml(name) : "";
+if(!c || !c.station) return;
+var key = c.name+"\u0001"+c.station;
+if(key===masterCustomerAppliedKey) return; /* 已套用過，不覆蓋使用者之後的手動切站 */
+if(stationList.indexOf(c.station)>=0){
+masterCustomerAppliedKey = key; masterPendingStation = "";
+if(selectedLoc!==c.station){
+selectedLoc = c.station; updateManualLocRadios();
+log("已依共用主檔顧客「"+c.name+"」切換配送站點："+c.station,"ok");
+}
+}else{
+masterPendingStation = c.station; /* 站別不在清單內：不切換，等主檔站別載入後補切 */
+}
+}
+function masterOnValue(path,cb,label){
+/* compat SDK 的 .on("value") 即即時監聽（等同 modular onValue），主檔變更即時同步 */
+try{ db_xptre.ref(path).on("value", function(snap){ cb(snap.val()); },
+function(err){ log(label+"讀取失敗，沿用本機設定："+(err&&err.message||err),"err"); }); }catch(e){}
+}
+function initMasterSync(){
+if(IS_DEMO || !db_xptre) return; /* 預覽版/未連雲端：不監聽主檔，沿用本機設定 */
+try{ db_xptre.ref("master/products").on("value",
+function(snap){ applyMasterProducts(snap.val()); },
+function(err){ log("共用主檔商品讀取失敗，沿用本機商品設定："+(err&&err.message||err),"err"); }); }catch(e){}
+try{ db_xptre.ref("master/stations").on("value",
+function(snap){ applyMasterStations(snap.val()); },
+function(err){ log("共用主檔站別讀取失敗，沿用原站別清單："+(err&&err.message||err),"err"); }); }catch(e){}
+try{ db_xptre.ref("master/customers").on("value",
+function(snap){ applyMasterCustomers(snap.val()); },
+function(err){ log("共用主檔顧客讀取失敗，姓名欄維持手動輸入："+(err&&err.message||err),"err"); }); }catch(e){}
+masterOnValue("master/settings", applyMasterSettings, "共用主檔設定");
+}
+
+/* ===== 初始化 ===== */
+window.addEventListener("DOMContentLoaded",function(){
+$("manualDate").value=todayStr();
+if(IS_DEMO && DEMO_ORDERS.length){ orderQueue = DEMO_ORDERS.slice(); }
+if(IS_DEMO && DEMO_CUSTOMERS.length && typeof applyMasterCustomers==="function"){
+var _dc = {}; DEMO_CUSTOMERS.forEach(function(c,i){ _dc["demo"+i] = c; }); applyMasterCustomers(_dc);
+}
+syncPaymentToggles("", null);
+initProductSettings();
+updateManualLocRadios();
+renderQueueList();
+renderAllPreviews();
+initCopies();
+autoCheckPrinter();
+initMasterSync();
+log("預購訂單列印工作台就緒。按右上「連線」或任一列印鈕，選 Printer001 即可。");
+if(IS_DEMO) log("（預覽版：假資料，不連雲端）");
+});
+</script>
+</body>
+</html>
